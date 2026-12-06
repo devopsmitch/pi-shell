@@ -42,6 +42,9 @@ Typed at the `> ` prompt:
   is the tested path; OAuth sign-in works for some providers (e.g. Kiro's
   Builder ID device-code flow) but browser auto-launch and the subscription
   providers (Claude Pro, ChatGPT) are Stage 2 and not yet verified.
+  Sign-in URLs are opened in your default browser and always printed too.
+  Over SSH (`SSH_CONNECTION`, `SSH_CLIENT` or `SSH_TTY` set) nothing is
+  launched; set `PI_SHELL_NO_BROWSER=1` to turn it off elsewhere.
 - `/logout [provider]` — remove a stored credential.
 - `/auth` — show configured providers (stored credentials and ambient auth).
 - `/model [query]` — list available models, or switch to the one matching

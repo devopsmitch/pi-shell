@@ -114,8 +114,10 @@ describe("createTerminalAuthInteraction.prompt", () => {
 });
 
 describe("createTerminalAuthInteraction.notify", () => {
+  const openUrl = vi.fn();
+  beforeEach(() => openUrl.mockClear());
   const notify = (event: Parameters<ReturnType<typeof createTerminalAuthInteraction>["notify"]>[0]) =>
-    createTerminalAuthInteraction(recording().prompter).notify(event);
+    createTerminalAuthInteraction(recording().prompter, undefined, openUrl).notify(event);
   const printed = () => log.mock.calls.map((c) => String(c[0]));
 
   it("prints info messages and their links, with optional labels", () => {
@@ -132,6 +134,22 @@ describe("createTerminalAuthInteraction.notify", () => {
     const out = printed().join("\n");
     expect(out).toContain("https://login.example");
     expect(out).toContain("Your code: ABCD");
+  });
+
+  it("opens the sign-in URL in the browser", () => {
+    notify({ type: "auth_url", url: "https://login.example" });
+    expect(openUrl).toHaveBeenCalledWith("https://login.example");
+  });
+
+  it("opens the device-code verification URL in the browser", () => {
+    notify({ type: "device_code", userCode: "WXYZ", verificationUri: "https://v.example" });
+    expect(openUrl).toHaveBeenCalledWith("https://v.example");
+  });
+
+  it("does not open anything for info or progress events", () => {
+    notify({ type: "info", message: "hi", links: [{ url: "https://a.example" }] });
+    notify({ type: "progress", message: "Waiting…" });
+    expect(openUrl).not.toHaveBeenCalled();
   });
 
   it("omits instructions when there are none", () => {

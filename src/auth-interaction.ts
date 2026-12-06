@@ -7,6 +7,7 @@
  * flow; other OAuth flows (browser callback, manual_code) are untested.
  */
 import type { AuthEvent, AuthInteraction, AuthPrompt } from "@earendil-works/pi-ai";
+import { type OpenUrl, openInBrowser } from "./browser.ts";
 import { EOF, type Prompter } from "./prompter.ts";
 
 /** Thrown when the user cancels a login prompt (EOF / Ctrl+D). */
@@ -46,6 +47,7 @@ export async function select<T extends string>(
 export function createTerminalAuthInteraction(
   prompter: Prompter,
   signal?: AbortSignal,
+  openUrl: OpenUrl = openInBrowser,
 ): AuthInteraction {
   return {
     signal,
@@ -87,6 +89,7 @@ export function createTerminalAuthInteraction(
           console.log("\nOpen this URL in your browser to continue sign-in:");
           console.log(`  ${event.url}`);
           if (event.instructions) console.log(event.instructions);
+          openUrl(event.url);
           break;
         case "device_code":
           console.log("\nDevice sign-in:");
@@ -95,6 +98,7 @@ export function createTerminalAuthInteraction(
           if (event.expiresInSeconds) {
             console.log(`  (expires in ${event.expiresInSeconds}s)`);
           }
+          openUrl(event.verificationUri);
           break;
         case "progress":
           console.log(event.message);
