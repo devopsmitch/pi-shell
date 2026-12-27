@@ -115,10 +115,58 @@ Extensions run with your full permissions, so only install packages you trust.
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run (unit tests for pure helpers)
+npm test             # vitest run
 npm run test:watch   # vitest in watch mode
 npm run dev          # tsx watch
+npm link             # install the global pi-shell command from this checkout
 ```
+
+Run `npm run typecheck` and `npm test` before committing. CI runs both on
+Node 24 with `npm ci --ignore-scripts`.
+
+Project conventions, in addition to the general engineering guidelines:
+
+- **Tooling:** npm scripts are the entry point; there is no Makefile.
+  `bin/pi-shell.mjs` is the global launcher and runs the project's own `tsx`,
+  so `npm link` works from any directory.
+- **Layout:** `src/pi-shell.ts` is the entry point, with the other modules
+  beside it in `src/`. Tests live in `test/<module>.test.ts`.
+- **TypeScript:** ESM with `strict` and `noUncheckedIndexedAccess`. Import
+  local files with the `.ts` extension and use `import type` for types.
+- **Pure logic:** keep rendering, parsing, matching and formatting in I/O-free
+  functions (see `activity.ts`, `usage.ts`, `model-select.ts`). Keep terminal
+  and filesystem access thin and injected so tests can fake it.
+- **Output streams:** assistant text goes to stdout. Activity and diagnostics
+  go to stderr, so piped output stays clean.
+- **Pi integration:** reuse Pi's settings, credential storage and resource
+  discovery. Derive provider and model lists from the SDK rather than
+  hardcoding them.
+- **Errors:** don't swallow them. A failure that must not stop the flow (for
+  example, opening a browser) is ignored on purpose, with a comment saying so.
+- **Destructive commands:** `/delete` never acts on the active session and
+  says it can't be undone.
+- **Dependencies:** pinned to exact versions in `package.json`.
+- **Docs:** user-visible behaviour (commands, env vars, flags) is documented in
+  this README and updated in the same commit as the change.
+- **Versioning:** commits go straight to `main` while the project is `0.x`.
+  After `1.0.0`, work happens on `feat/` and `fix/` branches.
+
+### Tests
+
+- Vitest, table-driven (`it.each`) where it fits.
+- Tests never touch the real network, a real provider, the user's `~/.pi`
+  directory or a real browser. Inject fakes for the prompter, filesystem and
+  process launchers, and mock `node:child_process` where needed.
+- For a safety rule, break the code and confirm a test fails, then restore it.
+
+### Live testing
+
+- Use `--in-memory` for smoke runs so no session file is written.
+- Anything that writes to `~/.pi/agent` (sessions, `auth.json`, settings) or
+  signs in or out of a provider needs the maintainer's OK first.
+- Never print credentials, API keys or tokens. When checking logs or output for
+  one, make sure the variable is non-empty first.
+- Don't run `/delete` against real sessions.
 
 ## License
 
